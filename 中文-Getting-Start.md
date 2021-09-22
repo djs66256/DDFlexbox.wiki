@@ -119,6 +119,21 @@ UIView.animate(withDuration: 0.3) {
 func connect(_ view: FlexboxView) -> FlexboxStyles
 ```
 
+```swift
+    func updateFlexboxLayout() {
+        flexbox.row.padding(10).setup({ (b) in
+            b.bindView(avatarView).height(30).width(30)
+            b.column.marginLeft(10).flexShrink(1).flexGrow(1).setup { (b) in
+                // ....
+                b.bindView(textLabel).marginBottom(5)
+                b.connect(picsNode)
+                b.blocker(height: 10)
+                b.connect(cardView)
+            }
+        })
+    }
+```
+
 # 节点定义
 
 我们可以定义一个视图，同样我们可以定义一个节点，对节点进行复用。
