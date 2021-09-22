@@ -104,6 +104,7 @@ flexbox.row.padding(10).alignItems(.center).setup({ (b) in
 UIView.animate(withDuration: 0.3) {
     // 布局变更后，需要触发更新
     self.animtionView.setNeedsUpdateFlexboxLayout()
+    // 强制更新布局，此时会自动触发动画效果
     self.animtionView.layoutIfNeeded()
 }
 ```
@@ -112,10 +113,63 @@ UIView.animate(withDuration: 0.3) {
 
 当一个视图过于复杂的时候，我们需要对其进行拆分。一般来说我们不建议使用继承来实现 view 的复用，推荐使用组合来复用 view。
 
-这里提供一个关联不同
+这里提供一个关联不同 FlexboxView 对象的方式，此时的 view 不一定需要是视图类型，也可以是节点类型。
 
 ```swift
 func connect(_ view: FlexboxView) -> FlexboxStyles
 ```
 
+# 节点定义
+
+我们可以定义一个视图，同样我们可以定义一个节点，对节点进行复用。
+
+```swift
+class TableLikeNode: FlexboxView {
+    lazy final var flexbox: Flexbox = newFlexbox()
+
+    // Define views...
+    
+    func updateFlexboxLayout() {
+        flexbox.row.padding(10).alignItems(.center).setup({ (b) in
+            b.bindView(myImageView).width(40).height(40)
+            b.blocker(width: 10)
+            b.column.flexGrow(1).flexShrink(1).setup { (b) in
+                b.bindView(myTextLabel)
+                b.bindView(myDetailTextLabel)
+            }
+        })
+    }
+}
+```
+
 # 布局系统间的兼容
+
+DDFlexbox 与 AutoLayout 是相互兼容的，可以相互组合使用。比如：
+
+1. Flexbox 中嵌入 AutoLayout view：
+
+```swift
+func updateFlexboxLayout() {
+    flexbox.row.padding(10).setup { (b) in
+        b.bindView(imageView).width(40).height(40)
+        b.blocker(width: 10)
+        b.bindView(autoLayoutView).flexGrow(1).flexShrink(1)
+    }
+}
+```
+
+2. AutoLayout 中嵌入 Flexbox：
+
+```swift
+imageView.snp.makeConstraints { (m) in
+    m.left.equalToSuperview().inset(10)
+    m.top.lessThanOrEqualToSuperview().inset(10)
+    m.bottom.greaterThanOrEqualToSuperview().inset(10)
+    m.width.equalTo(40)
+    m.height.equalTo(40)
+}
+flexboxView.snp.makeConstraints { (m) in
+    m.left.equalTo(imageView.snp.right).offset(10)
+    m.right.top.bottom.equalToSuperview().inset(10)
+}
+```
